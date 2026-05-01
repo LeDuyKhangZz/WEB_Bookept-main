@@ -1,0 +1,370 @@
+<?php
+include 'config.php';
+session_start();
+$admin_id = $_SESSION['admin_id'];
+
+if (!isset($admin_id)) {
+    header('Location:login_admin.php');
+    exit();
+}
+
+// 1. CHẶN LỖI: Kiểm tra xem URL có chứa edit_product không
+if (isset($_GET['edit_product'])) {
+    $update_id = $_GET['edit_product'];
+} else {
+    // Nếu mất ID (do user tự xóa URL hoặc lỗi form), đuổi về trang chủ quản lý ngay lập tức
+    header('Location: admin_products.php');
+    exit();
+}
+
+if (isset($_POST['edit'])) {
+    $update_name = $_POST['Name'];
+    $update_cate = $_POST['CategoryId'];
+    $profit_margin = isset($_POST['ProfitMargin']) ? (float)$_POST['ProfitMargin'] : 0;
+
+    // Lấy Giá nhập hiện tại từ Database (không cho phép sửa ở trang này)
+    $get_stock = mysqli_query($conn, "SELECT ImportPrice FROM products WHERE Id = '$update_id'");
+    $row = mysqli_fetch_assoc($get_stock);
+    $current_import_price = (float)$row['ImportPrice'];
+
+    // Tính lại giá bán dựa trên % lợi nhuận mới do admin vừa nhập
+    $new_selling_price = $current_import_price * (1 + ($profit_margin / 100));
+
+    $update_old_image = $_FILES['Image']['name'];
+    $update_image = $_FILES['Image']['name'];
+    $update_author = $_POST['MainAuthor'];
+    $update_publisher = $_POST['Publisher'];
+    $update_pub_year = $_POST['PublicationYear'];
+    $update_language = $_POST['Language'];
+    $update_cover =  $_POST['CoverType'];
+    $update_des = $_POST['Description'];
+
+    // Cập nhật Database (Lưu ý: KHÔNG update Quantity và ImportPrice ở đây)
+    mysqli_query($conn, "UPDATE products SET 
+        CategoryId = '$update_cate',
+        Name = '$update_name', 
+        Price = '$new_selling_price', 
+        MainAuthor = '$update_author',
+        Publisher = '$update_publisher', 
+        PublicationYear = '$update_pub_year', 
+        Language = '$update_language', 
+        CoverType = '$update_cover', 
+        Description = '$update_des' 
+        WHERE Id = '$update_id'");
+
+    if (!empty($update_image)) {
+        mysqli_query($conn, "UPDATE products SET Image = '$update_image' WHERE id = '$update_id'") or die('query failed');
+        move_uploaded_file($_FILES["Image"]["tmp_name"], "image/" . $_FILES["Image"]["name"]);
+        // unlink('image/' . $update_old_image); // Cân nhắc mở lại nếu muốn xoá ảnh cũ trong folder
+    }
+    header('location:admin_products.php');
+    exit();
+}
+
+?>
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href='image/Logo.png' rel='icon' type='image/x-icon' />
+    <link rel="stylesheet" href="styles/admin/admin.css">
+    <link rel="stylesheet" href="styles/admin/admin-reponsive.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css" type="text/css" />
+
+
+    <link rel="stylesheet" href="">
+    <title>Admin_Bookept</title>
+</head>
+
+
+
+<body>
+    <div class="container">
+        <aside class="sidebar open">
+            <div class="top-sidebar">
+                <a href="admin_main.php" class="channel-logo"><img src="public/icon/logo.png" alt="Channel Logo"></a>
+                <div class="hidden-sidebar your-channel"><img src="" style="height: 30px;" alt="">
+                </div>
+            </div>
+            <div class="middle-sidebar">
+                <ul class="sidebar-list">
+                    <li id="main" class="sidebar-list-item tab-content active">
+                        <a href="admin_main.php" class="sidebar-link">
+                            <div class="sidebar-icon"><i class="fa fa-home"></i></div>
+                            <div class="hidden-sidebar">Overview</div>
+                        </a>
+                    </li>
+                    <li class="sidebar-list-item tab-content">
+                        <a href="admin_products.php" class="sidebar-link">
+                            <div class="sidebar-icon"><i class="fa fa-book"></i></div>
+                            <div class="hidden-sidebar">Products</div>
+                        </a>
+                    </li>
+                    <li class="sidebar-list-item tab-content">
+                        <a href="admin_imports.php" class="sidebar-link">
+                            <div class="sidebar-icon"><i class="fa fa-truck"></i></div>
+                            <div class="hidden-sidebar">Imports</div>
+                        </a>
+                    </li>
+                    <li id="customers" class="sidebar-list-item tab-content">
+                        <a href="admin_users.php" class="sidebar-link">
+                            <div class="sidebar-icon"><i class="fa fa-group"></i></div>
+                            <div class="hidden-sidebar">Customer</div>
+                        </a>
+                    </li>
+                    <li class="sidebar-list-item tab-content">
+                        <a href="admin_orders.php" class="sidebar-link">
+                            <div class="sidebar-icon"><i class="fa fa-shopping-cart"></i></div>
+                            <div class="hidden-sidebar">Order</div>
+                        </a>
+                    </li>
+                    <li class="sidebar-list-item tab-content">
+                        <a href="admin_stats.php" class="sidebar-link">
+                            <div class="sidebar-icon"><i class="fa fa-bar-chart"></i></div>
+                            <div class="hidden-sidebar">Statistical</div>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+            <div class="bottom-sidebar">
+                <ul class="sidebar-list">
+                    <li class="sidebar-list-item user-logout">
+                        <a href="#" class="sidebar-link" >
+                            <div class="sidebar-icon"><i class="fa fa-arrow-right"></i></div>
+                            <div class="hidden-sidebar" onclick="redirectToLogout()">Log out</div>
+                            <script>
+                                function redirectToLogout() {
+                                    window.location.href = "logout_admin.php";
+                                }
+                            </script>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </aside>
+        <main class="content">
+            <div class="section product-all active">
+                <div class="admin-control">
+                    <div class="admin-control-center">
+                        <form action="admin_products.php" method="get" class="form-search">
+                            <input type="hidden" name="search" value="<?php echo isset($_GET['search']) ? $_GET['search'] : ''; ?>">
+                            <span class="search-btn"><i class="fa fa-search"></i></span>
+                            <input id="form-search-product" type="text" name="search" class="form-search-input" placeholder="Search book name...">
+                            <button type="submit" name="submit_search" class="btn-control-large ">Search</button>
+                        </form>
+                    </div>
+                    <div class="admin-control-right">
+                        <button class="btn-control-large" id="btn-add-product" onclick="window.location.href='admin_products.php'"><i class="fa fa-plus"></i> Add new product</button>
+                    </div>
+                </div>
+                <div id="show-product">
+                    <?php
+                    $products_per_page = 8;
+                    $total_products = mysqli_num_rows(mysqli_query($conn, "SELECT * FROM `products`"));
+                    $total_pages = ceil($total_products / $products_per_page);
+                    $current_page = isset($_GET['page']) ? $_GET['page'] : 1;
+                    $offset = ($current_page - 1) * $products_per_page;
+                    $select_products = mysqli_query($conn, "SELECT * FROM `products` LIMIT $offset, $products_per_page") or die('query failed');
+
+                    if (mysqli_num_rows($select_products) > 0) {
+                        while ($fetch_products = mysqli_fetch_assoc($select_products)) {
+                    ?>
+                            <div class="list">
+                                <div class="list-left">
+                                    <img src="./image/<?php echo $fetch_products['Image'] ?>" alt="">
+                                    <div class="list-info">
+                                        <h4><?php echo $fetch_products['Name'] ?></h4>
+                                        <p class="list-note"><?php echo $fetch_products['Description'] ?></p>
+                                        <span class="list-category">
+                                            <?php $category = mysqli_query($conn, "SELECT * FROM products p INNER JOIN category c ON p.CategoryId = c.CateId");
+                                            if (mysqli_num_rows($category) > 0) {
+                                                while ($fetch = mysqli_fetch_assoc($category)) {
+                                                    if ($fetch['CateId'] == $fetch_products['CategoryId']) {
+                                                        echo $fetch['CateName'];
+                                                    }
+                                                }
+                                            }
+                                            ?></span>
+                                    </div>
+                                </div>
+                                <div class="list-right">
+                                    <div class="list-price">
+                                        <span class="list-current-price"><?php echo $fetch_products['Price'] ?>$</span>
+                                    </div>
+                                    <div class="list-control">
+                                    <div class="list-tool">
+                                            <a href="admin_products_edit.php?edit_product=<?php echo $fetch_products['Id']; ?>" style="color:black;"><button id="edit-product" name="edit" class="btn-edit"><i class="fa fa-pencil"></i></button></a>
+                                            <?php
+                                            if ($fetch_products['Status'] == 0) {
+                                            ?>
+
+                                                <a style="color:black" href="admin_products.php?display=<?php echo $fetch_products['Id'] ?>"><button name="display" class="btn-edit" onclick="return confirm('Do you want to continue selling this item?')"><i class="fa fa-eye" aria-hidden="true"></i></button></a>
+                                                <?php } elseif ($fetch_products['Status'] == 1) {
+                                                ?>
+                                                    <a href="admin_products.php?delete=<?php echo $fetch_products['Id']; ?>"><button class="btn-delete" name="delete" onclick="return confirm('Delete this product?')"><i class="fa fa-trash"></i></button> </a>
+                                                <?php } ?>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                    <?php
+                        }
+                    } else {
+                        echo '<div class="no-result"><div class="no-result-i"><i class="fa fa-home"></i></div><div class="no-result-h">Không có sản phẩm để hiển thị</div></div>';
+                    }
+                    ?>
+                    <div class="page-nav">
+                        <ul class="page-nav-list">
+                            <?php
+                            // Hiển thị các nút phân trang
+                            for ($page = 1; $page <= $total_pages; $page++) {
+                                echo '<li class="page-nav-item"><a href="admin_products.php?page=' . $page . '">' . $page . '</li></a>';
+                            }
+                            ?>
+                        </ul>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+        
+        <input type="hidden" id="edit-product-id" name="edit_product_id">
+        <div class="modal edit-product open">
+            <div class="modal-container">
+                <h3 class="modal-container-title edit-product-e">EDIT PRODUCT</h3>
+                <button type="button" onclick="window.location.href='admin_products.php';" class="modal-close product-form"><i class="fa fa-times"></i></button>
+                
+                <div class="modal-content">
+                    <form action="" method="post" class="add-product-form" enctype="multipart/form-data">
+                        <div class="modal-content-left">
+                            <?php
+                            // Sử dụng lại biến $update_id đã được kiểm tra tính an toàn ở đầu file
+                            $sql_product = mysqli_query($conn, "SELECT * FROM products WHERE Id = '$update_id'");
+
+                            if (mysqli_num_rows($sql_product) > 0) {
+                                while ($fetch_products_edit = mysqli_fetch_assoc($sql_product)) {
+                            ?>
+                                    <img id="imagePreview" src="./image/<?php echo $fetch_products_edit['Image'] ?>" alt="" class="upload-image-preview">
+                                    <div class="form-group file">
+                                        <label for="up-hinh-anh" class="form-label-file"><i class="fa fa-plus"></i>Choose image</label>
+                                        <input accept="image/jpeg, image/png, image/jpg" id="up-hinh-anh" name="Image" type="file" class="form-control" onchange="previewImage(event)">
+                                    </div>
+                        </div>
+                        <div class="modal-content-right">
+                            <div class="form-group">
+                                <label for="ten-mon" class="form-label">Book name</label>
+                                <input id="ten-mon" name="Name" type="text" placeholder="Nhập tên sách" value="<?php echo $fetch_products_edit['Name'] ?>" class="form-control">
+                                <span class="form-message"></span>
+                            </div>
+                            <div class="form-group">
+                                <label for="category" class="form-label">Choose category</label>
+                                <select name="CategoryId" id="chon-mon">
+                                    <?php
+                                    $a = $fetch_products_edit['CategoryId'];
+                                    $sql_cate = "SELECT * FROM category";
+                                    $result = mysqli_query($conn, $sql_cate);
+                                    if (mysqli_num_rows($result) > 0) {
+                                        while ($row = mysqli_fetch_assoc($result)) {
+                                            if ($a == $row['CateId']) {
+                                                echo '<option selected value="' . $row['CateId'] . '">' . $row['CateName'] . '</option>';
+                                            } else {
+                                                echo '<option value="' . $row['CateId'] . '">' . $row['CateName'] . '</option>';
+                                            }
+                                        }
+                                        echo '</select>';
+                                    }
+                                    ?>
+                                    <span class="form-message"></span>
+                            </div>
+                            <?php 
+                                $import_p = isset($fetch_products_edit['ImportPrice']) ? $fetch_products_edit['ImportPrice'] : 0;
+                                $sell_p = $fetch_products_edit['Price'];
+                                $current_margin = ($import_p > 0) ? round((($sell_p / $import_p) - 1) * 100, 2) : 0;
+                            ?>
+
+                            <div class="form-group">
+                                <label class="form-label">Current Inventory (Import to increase quantity)</label>
+                                <input value="<?php echo $fetch_products_edit['Quantity']; ?>" type="number" class="form-control" readonly style="background-color: #e9ecef; cursor: not-allowed;">
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label">Current Average Import Price</label>
+                                <input value="<?php echo round($import_p, 2); ?>" type="number" class="form-control" readonly style="background-color: #e9ecef; cursor: not-allowed;">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="profit-margin" class="form-label">Profit Margin (%)</label>
+                                <input id="profit-margin" name="ProfitMargin" value="<?php echo $current_margin; ?>" type="number" min="0" step="any" required class="form-control">
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label">Status</label>
+                                <select name="Status" class="form-control" style="width: 100%; height: 40px; border-radius: 5px; background: #eee; border:none; padding: 0 10px;">
+                                    <option value="1" <?php if($fetch_products_edit['Status'] == '1') echo 'selected'; ?>>
+                                        Show (On Sale)
+                                    </option>
+                                    <option value="0" <?php if($fetch_products_edit['Status'] == '0') echo 'selected'; ?>>
+                                        Hide (Not for Sale)
+                                    </option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="author" class="form-label">Author</label>
+                                <input id="author" name="MainAuthor" type="text" value="<?php echo $fetch_products_edit['MainAuthor'] ?>" class="form-control">
+                                <span class="form-message"></span>
+                            </div>
+                            <div class="form-group">
+                                <label for="publisher" class="form-label">Publisher</label>
+                                <input id="publisher" name="Publisher" value="<?php echo $fetch_products_edit['Publisher'] ?>" type="text" class="form-control">
+                                <span class="form-message"></span>
+                            </div>
+                            <div class="form-group">
+                                <label for="pub-year" class="form-label">PublicationYear</label>
+                                <input id="pub-year" name="PublicationYear" value="<?php echo $fetch_products_edit['PublicationYear'] ?>" type="number" min="0" class="form-control">
+                                <span class="form-message"></span>
+                            </div>
+                            <div class="form-group">
+                                <label for="language" class="form-label">Language</label>
+                                <input id="language" name="Language" value="<?php echo $fetch_products_edit['Language'] ?>" type="text" class="form-control">
+                                <span class="form-message"></span>
+                            </div>
+                            <div class="form-group">
+                                <label for="cover" class="form-label">Cover</label>
+                                <input id="cover" name="CoverType" value="<?php echo $fetch_products_edit['CoverType'] ?>" type="text" class="form-control">
+                                <span class="form-message"></span>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="mo-ta" class="form-label">Description</label>
+                                <textarea class="product-desc" id="mo-ta" name="Description" placeholder="Enter description..."><?php echo $fetch_products_edit['Description'] ?></textarea>
+                                <span class="form-message"></span>
+                            </div>
+                            <button name="edit" class="form-submit btn-update-product-form edit-product-e" id="update-product-button">
+                                <i class="fa fa-floppy-o"></i>
+                                <span>SAVE CHANGES</span>
+                            </button>
+                    <?php
+                                }
+                            }
+                    ?>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <script src="js/admin.js">
+        </script>
+        <script>
+            let links = document.querySelectorAll('.page-nav-item');
+            let bodyId = parseInt(document.body.id) - 1;
+            console.log(links + "as" + bodyId);
+            links[bodyId].classList.add('active');
+        </script>
+
+</body>
+
+</html>

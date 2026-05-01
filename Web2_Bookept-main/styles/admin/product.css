@@ -1,0 +1,165 @@
+/* --- FORM THÊM/SỬA SẢN PHẨM --- */
+.products form,
+.edit-product-form form {
+    background-color: #fff;
+    border-radius: 20px;
+    padding: 30px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+    border: 1px solid rgba(0,0,0,0.02);
+    max-width: 55rem;
+    margin: 0 auto 30px;
+}
+
+.products form h3,
+.title {
+    font-size: 1.8rem;
+    color: var(--dark-gray);
+    margin-bottom: 25px;
+    font-weight: 700;
+    text-transform: uppercase;
+    text-align: center;
+}
+
+/* Các ô nhập liệu (Input/Select) */
+.products form .box,
+.edit-product-form form .box,
+.orders .box-container .box form select {
+    width: 100%;
+    background-color: var(--lighter-gray);
+    border-radius: 10px;
+    margin: 10px 0;
+    padding: 15px 20px;
+    color: var(--dark-gray);
+    font-size: 1rem;
+    border: 1px solid rgba(0,0,0,0.05);
+    transition: all 0.3s ease;
+    outline: none;
+}
+
+.products form .box:focus,
+.edit-product-form form .box:focus {
+    border-color: var(--red);
+    box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.1);
+}
+
+/* --- LƯỚI SẢN PHẨM (PRODUCT GRID) --- */
+.products .box-container,
+.show-products .box-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 25px;
+    justify-content: center;
+    padding: 10px;
+}
+
+.products .box-container .box,
+.show-products .box-container .box {
+    background: #fff;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+    border-radius: 20px;
+    border: 1px solid rgba(0,0,0,0.02);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden; /* Quan trọng: để ảnh không bị tràn ra khỏi bo góc */
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    padding: 0; /* Xóa padding thừa để ảnh sát viền */
+}
+
+.products .box-container .box:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 25px rgba(67, 97, 238, 0.1);
+}
+
+/* Khung chứa ảnh sản phẩm */
+.products .box-container .box .image,
+.show-products .box-container .box .image {
+    height: 250px; 
+    width: 100%;
+    overflow: hidden;
+    border-radius: 20px 20px 0 0;
+}
+
+.products .box-container .box .image > img,
+.show-products .box-container .box img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover; /* Chống méo ảnh */
+    transition: transform 0.5s ease;
+}
+
+/* Zoom ảnh nhẹ khi hover */
+.products .box-container .box:hover .image > img,
+.show-products .box-container .box:hover img {
+    transform: scale(1.08); 
+}
+
+/* Phần chữ và giá bên dưới ảnh */
+.products .box-container .box .details,
+.show-products .box-container .box .details {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+}
+
+.products .box-container .box .name,
+.show-products .box-container .box .name {
+    font-size: 1.2rem;
+    font-weight: 600;
+    color: var(--dark-gray);
+    margin-bottom: 15px;
+}
+
+.products .box-container .box .price,
+.show-products .box-container .box .price {
+    color: #e63946; /* Giá tiền luôn màu đỏ/cam cho nổi bật */
+    font-weight: 700;
+    font-size: 1.4rem;
+}
+
+/* Khung chỉnh số lượng và nút bấm */
+.products .box-container .box .qty-pri {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 15px 0;
+    border-top: 1px solid rgba(0,0,0,0.05);
+    border-bottom: 1px solid rgba(0,0,0,0.05);
+    margin-bottom: 15px;
+}
+
+.products .box-container .box .qty {
+    width: 80px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    font-size: 1rem;
+    text-align: center;
+    outline: none;
+}
+
+.products .box-container .box .action {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-top: auto;
+}
+
+.products .box-container .box .action > button {
+    background: var(--red);
+    border-radius: 10px;
+    color: white;
+    padding: 10px 15px;
+    font-size: 1rem;
+    font-weight: 500;
+    border: none;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    flex-grow: 1;
+}
+
+.products .box-container .box .action > button:hover {
+    background: #2b45ba;
+    box-shadow: 0 4px 12px rgba(67, 97, 238, 0.2);
+}
